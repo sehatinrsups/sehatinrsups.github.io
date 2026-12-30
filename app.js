@@ -33,16 +33,16 @@ function hitung(arr) { const m = {}; arr.forEach(x => m[x] = (m[x] || 0) + 1); r
 const namaF = m => (m.kategori_media || 'Lainnya').trim();
 function cocok(m, abaikan) { const t = [m.judul_media, m.deskripsi_singkat, m.instalasi, m.kategori_media].join(' ').toLowerCase();
   return (abaikan === 'f' || !F.f || namaF(m) === F.f) && (!F.u || unitDari(m).includes(F.u)) && F.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => t.includes(w)); }
-const sampul = (src, f, lebar) => src ? `<div class="sampul" data-f="${f}"><img src="${esc(src)}" alt="" loading="lazy" data-f="${f}"></div>` : `<div class="sampul kosong" data-f="${f}">${ik(f)}</div>`;
+const sampul = (src, f, lebar) => src ? `<div class="sampul w-${f}"><img src="${esc(src)}" alt="" loading="lazy" data-f="${f}">${lebar || ''}</div>` : `<div class="sampul kosong w-${f}">${ik(f)}${lebar || ''}</div>`;
 function pustaka() {
   const ad = hitung(materi.filter(m => cocok(m, 'f')).map(namaF)), semua = hitung(materi.map(namaF));
-  $('format').innerHTML = `<button aria-pressed="${!F.f}" data-f="">Semua <small>${ad.reduce((s, x) => s + x[1], 0)}</small></button>` + semua.map(([k]) => `<button aria-pressed="${F.f === k}" data-f="${esc(k)}">${ik(fmt(k))}${esc(k)} <small>${(ad.find(x => x[0] === k) || [0, 0])[1]}</small></button>`).join('');
+  $('format').innerHTML = semua.map(([k]) => `<button class="w-${fmt(k)}" aria-pressed="${F.f === k}" data-f="${esc(k)}"><span class="bulat">${ik(fmt(k))}</span><b>${esc(k)}</b><small>${(ad.find(x => x[0] === k) || [0, 0])[1]} materi</small></button>`).join('');
   $('unit').innerHTML = '<option value="">Semua unit</option>' + [...new Set(materi.flatMap(unitDari))].sort().map(u => `<option ${u === F.u ? 'selected' : ''}>${esc(u)}</option>`).join('');
   const v = m => +String(m.tayangan || 0).replace(/\D/g, '') || 0;
   const l = materi.filter(m => cocok(m)).sort((a, b) => F.s === 'abjad' ? a.judul_media.localeCompare(b.judul_media) : F.s === 'baru' ? +b.id - +a.id : v(b) - v(a));
-  $('hasil').textContent = l.length ? `${l.length} materi` : ''; $('hapus').hidden = !(F.q || F.f || F.u);
+  $('hasil').textContent = l.length ? `Menampilkan ${l.length} materi${F.f ? ' format ' + F.f : ''}` : ''; $('hapus').hidden = !(F.q || F.f || F.u);
   $('kisi').innerHTML = l.slice(0, F.n).map(m => { const f = fmt(m.kategori_media), u = buka(m.link_materi);
-    return `<article class="kartu">${sampul(gambar(m.thumbnail, 480), f)}<div class="kartu-isi"><p class="meta">${ik(f)}${esc(namaF(m))}${v(m) ? ` · dilihat ${v(m).toLocaleString('id-ID')} kali` : ''}</p><h3>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(m.judul_media)}<span class="sr"> (membuka tab baru)</span></a>` : esc(m.judul_media)}</h3>${m.deskripsi_singkat && m.deskripsi_singkat.trim() !== m.judul_media.trim() ? `<p class="desk">${esc(m.deskripsi_singkat)}</p>` : '<p class="desk"></p>'}<p class="unit-t">${esc(unitDari(m).join(', ') || 'Umum')}</p></div></article>`; }).join('')
+    return `<article class="kartu">${sampul(gambar(m.thumbnail, 480), f, `<span class="lencana">${esc(namaF(m))}</span>`)}<div class="kartu-isi"><p class="unit-t">${esc(unitDari(m).join(', ') || 'Umum')}</p><h3>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(m.judul_media)}<span class="sr"> (membuka tab baru)</span></a>` : esc(m.judul_media)}</h3>${m.deskripsi_singkat && m.deskripsi_singkat.trim() !== m.judul_media.trim() ? `<p class="desk">${esc(m.deskripsi_singkat)}</p>` : ''}<p class="bawah"><span>${v(m) ? `${ik('mata')}<span class="sr">Dilihat </span>${v(m).toLocaleString('id-ID')}` : ''}</span>${u ? `<b>Lihat ${ik('lanjut')}</b>` : ''}</p></div></article>`; }).join('')
     || `<div class="nihil"><p>Tidak ada materi yang cocok${F.q ? ` dengan “${esc(F.q)}”` : ''}. Coba kata yang lebih umum atau hapus filter.</p></div>`;
   $('lagi').hidden = l.length <= F.n; $('lagi').textContent = `Tampilkan lagi (${l.length - F.n} tersisa)`; }
 const saring = o => { Object.assign(F, {n: 12}, o); $('q2').value = F.q; $('q1').value = F.q; pustaka(); };
@@ -53,12 +53,12 @@ function kabar() {
   const j = hitung(berita.map(b => (b.kategori || 'Berita').trim())); if (jenis && !j.some(x => x[0] === jenis)) jenis = '';
   $('jenis').innerHTML = `<button aria-pressed="${!jenis}" data-j="">Semua <small>${berita.length}</small></button>` + j.map(([k, n]) => `<button aria-pressed="${jenis === k}" data-j="${esc(k)}">${esc(k)} <small>${n}</small></button>`).join('');
   const l = berita.filter(b => !jenis || (b.kategori || 'Berita').trim() === jenis);
-  $('berita').innerHTML = (semuaB ? l : l.slice(0, 7)).map((b, i) => `<article class="kartu ${i ? '' : 'utama'}">${sampul(gambar(b.cover, i ? 640 : 1000), 'artikel')}<div class="kartu-isi"><p class="meta">${esc(b.kategori || 'Berita')} · ${esc(rapiTgl(b.tanggal))}</p><h3><a href="?read=${encodeURIComponent(b.id)}">${esc(b.judul)}</a></h3>${b.ringkasan && b.ringkasan.trim() !== b.judul.trim() ? `<p class="desk">${esc(b.ringkasan)}</p>` : '<p class="desk"></p>'}${nara(b) ? `<p class="unit-t">${esc(nara(b))}</p>` : ''}</div></article>`).join('') || '<div class="nihil"><p>Belum ada kabar.</p></div>';
+  $('berita').innerHTML = (semuaB ? l : l.slice(0, 7)).map((b, i) => `<article class="kartu ${i ? '' : 'utama'}">${sampul(gambar(b.cover, i ? 640 : 1000), 'artikel', `<span class="lencana">${esc(b.kategori || 'Berita')}</span>`)}<div class="kartu-isi"><p class="meta">${ik('kal')}${esc(rapiTgl(b.tanggal))}</p><h3><a href="?read=${encodeURIComponent(b.id)}">${esc(b.judul)}</a></h3>${nara(b) ? `<p class="oleh">${esc(nara(b))}</p>` : ''}${b.ringkasan && b.ringkasan.trim() !== b.judul.trim() ? `<p class="desk">${esc(b.ringkasan)}</p>` : ''}<p class="bawah"><span></span><b>Baca liputan ${ik('lanjut')}</b></p></div></article>`).join('') || '<div class="nihil"><p>Belum ada kabar.</p></div>';
   $('lagib').hidden = semuaB || l.length <= 7; }
 
 /* ---------- jumlah ---------- */
 function jumlah() { const b = a => { const x = a[0]?.[1] || 1; return a.map(([k, n]) => `<div class="baris"><span>${esc(k)}</span><b>${n}</b><i style="--p:${n / x * 100}%"></i></div>`).join(''); };
-  $('g1').innerHTML = b(hitung(materi.map(namaF))); const u = hitung(materi.flatMap(unitDari)); $('g2').innerHTML = b(u.slice(0, 10));
+  const f1 = hitung(materi.map(namaF)); $('g1').innerHTML = f1.map(([k, n]) => `<div class="w-${fmt(k)}"><b>${n}</b><i style="--p:${n / f1[0][1] * 100}%"></i><span>${esc(k)}</span></div>`).join(''); const u = hitung(materi.flatMap(unitDari)); $('g2').innerHTML = b(u.slice(0, 10));
   $('jml-ket').textContent = `${materi.length} materi dari ${u.length} unit. Satu materi bisa dipakai beberapa unit${u.length > 10 ? '; yang tampil 10 unit terbanyak' : ''}.`; }
 
 /* ---------- baca berita ---------- */
@@ -78,10 +78,10 @@ function pesan(t) { const p = $('pesan'); p.textContent = t; p.classList.add('ad
 async function salin(t, ok) { try { await navigator.clipboard.writeText(t); pesan(ok); } catch (e) { prompt('Salin teks ini:', t); } }
 document.querySelectorAll('[data-survei]').forEach(a => { a.href = C.SURVEI_URL; a.textContent = C.SURVEI_NAMA; });
 $('wa').href = 'https://wa.me/' + C.WA; $('surel').href = 'mailto:' + C.EMAIL; $('surel').textContent = C.EMAIL; $('tahun').textContent = new Date().getFullYear();
-document.addEventListener('error', e => { const i = e.target; if (i.tagName !== 'IMG') return; const s = i.closest('.sampul'); if (s) { s.classList.add('kosong'); s.innerHTML = ik(i.dataset.f || 'artikel'); } else if (i.closest('.baca')) i.remove(); }, true);
+document.addEventListener('error', e => { const i = e.target; if (i.tagName !== 'IMG') return; const s = i.closest('.sampul'); if (s) { s.classList.add('kosong'); i.outerHTML = ik(i.dataset.f || 'artikel'); } else if (i.closest('.baca')) i.remove(); }, true);
 document.addEventListener('click', e => { const b = e.target.closest('button,nav a'); if (!b) return; const d = b.dataset;
   if (b.id === 'tmenu' || b.tagName === 'A') { const x = b.id === 'tmenu' && !$('nav').classList.contains('buka'); $('nav').classList.toggle('buka', x); $('tmenu').setAttribute('aria-expanded', x); }
-  else if ('f' in d) saring({f: d.f}); else if ('j' in d) { jenis = d.j; semuaB = false; kabar(); } else if (d.cari) { saring({q: d.cari, f: '', u: ''}); $('pustaka').scrollIntoView(); }
+  else if ('f' in d) { saring({f: F.f === d.f ? '' : d.f}); if (F.f) $('pustaka').scrollIntoView(); } else if ('j' in d) { jenis = d.j; semuaB = false; kabar(); } else if (d.cari) { saring({q: d.cari, f: '', u: ''}); $('pustaka').scrollIntoView(); }
   else if (b.id === 'hapus') saring({q: '', f: '', u: ''}); else if (b.id === 'lagi') { F.n += 12; pustaka(); } else if (b.id === 'lagib') { semuaB = true; kabar(); }
   else if (b.id === 'salin') salin(C.EMAIL, 'Alamat email disalin'); else if (d.salin) salin(d.salin, 'Tautan disalin'); });
 $('cari-depan').onsubmit = e => { e.preventDefault(); saring({q: $('q1').value.trim(), f: '', u: ''}); $('pustaka').scrollIntoView(); };
