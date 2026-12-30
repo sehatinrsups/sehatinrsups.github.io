@@ -42,10 +42,19 @@ function pustaka() {
   const l = materi.filter(m => cocok(m)).sort((a, b) => F.s === 'abjad' ? a.judul_media.localeCompare(b.judul_media) : F.s === 'baru' ? +b.id - +a.id : v(b) - v(a));
   $('hasil').textContent = l.length ? `Menampilkan ${l.length} materi${F.f ? ' format ' + F.f : ''}` : ''; $('hapus').hidden = !(F.q || F.f || F.u);
   $('kisi').innerHTML = l.slice(0, F.n).map(m => { const f = fmt(m.kategori_media), u = buka(m.link_materi);
-    return `<article class="kartu">${sampul(gambar(m.thumbnail, 480), f, `<span class="lencana">${esc(namaF(m))}</span>`)}<div class="kartu-isi"><p class="unit-t">${esc(unitDari(m).join(', ') || 'Umum')}</p><h3>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(m.judul_media)}<span class="sr"> (membuka tab baru)</span></a>` : esc(m.judul_media)}</h3>${m.deskripsi_singkat && m.deskripsi_singkat.trim() !== m.judul_media.trim() ? `<p class="desk">${esc(m.deskripsi_singkat)}</p>` : ''}<p class="bawah"><span>${v(m) ? `${ik('mata')}<span class="sr">Dilihat </span>${v(m).toLocaleString('id-ID')}` : ''}</span>${u ? `<b>Lihat ${ik('lanjut')}</b>` : ''}</p></div></article>`; }).join('')
+    return `<article class="kartu">${sampul(gambar(m.thumbnail, 480), f, `<span class="lencana">${esc(namaF(m))}</span>`)}<div class="kartu-isi"><p class="unit-t">${esc(unitDari(m).join(', ') || 'Umum')}</p><h3>${u ? `<a data-id="${esc(m.id)}" href="${esc(u)}" target="_blank" rel="noopener">${esc(m.judul_media)}<span class="sr"> (membuka tab baru)</span></a>` : esc(m.judul_media)}</h3>${m.deskripsi_singkat && m.deskripsi_singkat.trim() !== m.judul_media.trim() ? `<p class="desk">${esc(m.deskripsi_singkat)}</p>` : ''}<p class="bawah"><span class="lihat">${v(m) ? `${ik('mata')}<span class="sr">Dilihat </span>${v(m).toLocaleString('id-ID')}` : ''}</span>${u ? `<b>Lihat ${ik('lanjut')}</b>` : ''}</p></div></article>`; }).join('')
     || `<div class="nihil"><p>Tidak ada materi yang cocok${F.q ? ` dengan “${esc(F.q)}”` : ''}. Coba kata yang lebih umum atau hapus filter.</p></div>`;
   $('lagi').hidden = l.length <= F.n; $('lagi').textContent = `Tampilkan lagi (${l.length - F.n} tersisa)`; }
 const saring = o => { Object.assign(F, {n: 12}, o); $('q2').value = F.q; $('q1').value = F.q; pustaka(); };
+
+/* ---------- hitung tayangan: satu kali per materi per kunjungan ---------- */
+function catat(a) { if (!C.HITUNG_URL) return; const id = a.dataset.id, k = 'sehatin-lihat-' + id;
+  try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) {}
+  fetch(C.HITUNG_URL, {method: 'POST', mode: 'no-cors', keepalive: true, headers: {'Content-Type': 'text/plain'}, body: id}).catch(() => {});
+  const m = materi.find(x => String(x.id) === id); if (!m) return; const n = (+String(m.tayangan || 0).replace(/\D/g, '') || 0) + 1; m.tayangan = String(n);
+  const el = a.closest('.kartu').querySelector('.lihat'); if (el) el.innerHTML = `${ik('mata')}<span class="sr">Dilihat </span>${n.toLocaleString('id-ID')}`;
+  try { const c = JSON.parse(sessionStorage.getItem(KUNCI)); if (c) { c.m = materi; sessionStorage.setItem(KUNCI, JSON.stringify(c)); } } catch (e) {} }
+['click', 'auxclick'].forEach(t => $('kisi').addEventListener(t, e => { const a = e.target.closest('a[data-id]'); if (a && e.button < 2) catat(a); }));
 
 /* ---------- kabar ---------- */
 const nara = b => [b.penulis1, b.penulis2].map(x => (x || '').trim()).filter(Boolean).join(' dan ');
