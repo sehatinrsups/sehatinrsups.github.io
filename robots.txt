@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://sehatinrsups.github.io/sitemap.xml
